@@ -1,0 +1,19 @@
+# Generated CAD exports & slicer binaries (rebuild from Python sources)
+exports/
+*.step
+*.stp
+*.3mf
+*.stl
+*.glb
+*.xbf
+*.gcode
+
+# Python & local tooling caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
