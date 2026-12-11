@@ -62,7 +62,7 @@
 
 | Project | Description | Target Material & Printer | Status |
 |---|---|---|---|
-| [`odyssey-g9-support`](odyssey-g9-support/support.py) | 3-piece non-rotating adjustable desk stabilizer for Samsung Odyssey G9 OLED (`140–172 mm`, M24×4 45° threads, `24 mm` padded cradle channel, + 20-min `thread_test` print) | PLA · Bambu Lab A1 (0 supports) | Thread test verified on A1 (`0.30 mm` clearance) |
+| [`odyssey-g9-support`](odyssey-g9-support/support.py) | 3-piece non-rotating adjustable desk stabilizer for Samsung Odyssey G9 OLED (`140–172 mm`, M24×4 45° threads, `16 mm` padded cradle channel, + 20-min `thread_test` print) | PLA · Bambu Lab A1 (0 supports) | Printed & verified on Bambu Lab A1 (`0.30` / `0.35 mm`) |
 
 ---
 
