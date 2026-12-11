@@ -18,7 +18,7 @@ from cad import model
 
 # Tunable user parameters (editable live in the text-to-cad viewer)
 TARGET_HEIGHT = model.param("target_height", 156.0, min=140.0, max=172.0, step=0.5, unit="mm")
-CRADLE_INNER_DEPTH = model.param("cradle_inner_depth", 24.0, min=18.0, max=30.0, step=1.0, unit="mm")
+CRADLE_INNER_DEPTH = model.param("cradle_inner_depth", 16.0, min=14.0, max=30.0, step=1.0, unit="mm")
 CRADLE_WIDTH = model.param("cradle_width", 46.0, min=36.0, max=60.0, step=2.0, unit="mm")
 THREAD_CLEARANCE = model.param("thread_clearance", 0.30, min=0.20, max=0.45, step=0.05, unit="mm")
 SLIDE_CLEARANCE = model.param("slide_clearance", 0.35, min=0.20, max=0.50, step=0.05, unit="mm")
@@ -35,8 +35,8 @@ BASE_FLANGE_H = 8.0
 BASE_TAPER_TOP_Z = 34.0
 NECK_R = 13.0  # Ø 26 mm stop shoulder under threads
 PILLAR_THREAD_START = 60.0  # Exact multiple of PITCH (4.0) for phase-locked nut engagement
-PILLAR_THREAD_END = 112.0  # Exact multiple of PITCH (4.0): 13 full turns (140..172 mm travel)
-PILLAR_GUIDE_TOP = 124.0
+PILLAR_THREAD_END = 120.0  # Exact multiple of PITCH (4.0): 15 full turns, guides cradle to max height
+PILLAR_GUIDE_TOP = 124.0  # 4 mm chamfered pilot tip at THREAD_MINOR_R so collar threads on from top
 
 COLLAR_H = 20.0
 COLLAR_OUTER_R = 21.0  # Ø 42 mm knurled collar
@@ -159,7 +159,8 @@ def _apply_double_flats(solid, half_y: float, z_min: float, z_max: float):
 
 def _build_base_pillar(base_d: float):
     base_r = base_d / 2.0
-    # Base flange + flared cone + neck shoulder supporting thread start (zero bottom overhang)
+    # Base flange + flared cone + neck shoulder supporting thread start;
+    # pilot nose above threads stays strictly at THREAD_MINOR_R so adjust_collar threads on from top
     profile_pts = [
         (0.0, 0.0),
         (base_r - 1.0, 0.0),
@@ -170,21 +171,27 @@ def _build_base_pillar(base_d: float):
         (THREAD_MAJOR_R, PILLAR_THREAD_START - 1.0),
         (THREAD_MAJOR_R, PILLAR_THREAD_START),
         (THREAD_MINOR_R, PILLAR_THREAD_START + THREAD_DEPTH),
-        (THREAD_MINOR_R, PILLAR_THREAD_END + 1.0),
-        (THREAD_MAJOR_R, PILLAR_THREAD_END + 1.0 + THREAD_DEPTH),
-        (THREAD_MAJOR_R, PILLAR_GUIDE_TOP - 1.5),
-        (THREAD_MAJOR_R - 1.5, PILLAR_GUIDE_TOP),
+        (THREAD_MINOR_R, PILLAR_GUIDE_TOP - 1.5),
+        (THREAD_MINOR_R - 1.5, PILLAR_GUIDE_TOP),
         (0.0, PILLAR_GUIDE_TOP),
     ]
     core = _revolve_xz_profile(profile_pts)
 
-    # Thread phase-locked on multiples of PITCH [60.0..112.0]; bottom supported by shoulder at 60.0
+    # Thread phase-locked on multiples of PITCH [60.0..120.0]; bottom supported by shoulder at 60.0
     pillar = _build_external_thread_on_core(
         core, THREAD_MINOR_R, THREAD_MAJOR_R, PITCH, PILLAR_THREAD_START, PILLAR_THREAD_END
     )
-    # Cut symmetric anti-rotation flats across thread + guide zone
+    # Cut symmetric anti-rotation flats across thread + pilot tip
     pillar = _apply_double_flats(
         pillar, FLAT_HALF_Y, PILLAR_THREAD_START, PILLAR_GUIDE_TOP
+    )
+
+    # Assembly-path check: unthreaded pilot tip above threads must fit inside adjust_collar minor bore
+    tip_verts = [v for v in pillar.vertices() if v.Z > PILLAR_THREAD_END + 0.05]
+    assert tip_verts, "Pilot tip above threads missing"
+    max_tip_r = max(math.hypot(v.X, v.Y) for v in tip_verts)
+    assert max_tip_r <= THREAD_MINOR_R + 0.05, (
+        f"Pilot tip radius {max_tip_r:.2f} mm exceeds minor radius {THREAD_MINOR_R:.2f} mm"
     )
 
     pillar.label = "base_pillar"
